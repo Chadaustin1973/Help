@@ -1,14 +1,104 @@
-Resources-plus/
-  backend/
-    package.json
-    server.js
-    render.yaml
-  frontend/
-    package.json
-    vite.config.js
-    index.html
-    src/
-      main.jsx
-      App.jsx
-      api.js
-    render-frontend.yaml
+# ============================
+# RESOURCES-PLUS FULL APP
+# Single-folder, Render-ready
+# ============================
+
+# ---------- package.json ----------
+{
+  "name": "resources-plus",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node server.js",
+    "build": "echo 'No build step needed'"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "cors": "^2.8.5"
+  }
+}
+
+# ---------- server.js ----------
+const express = require("express");
+const path = require("path");
+const cors = require("cors");
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+// ---------------- API ----------------
+const resources = [
+  { id: 1, name: "Shelter", category: "Housing", status: "Available" },
+  { id: 2, name: "Food Bank", category: "Food", status: "Available" },
+  { id: 3, name: "Crisis Line", category: "Emergency", status: "24/7" }
+];
+
+app.get("/api/resources", (req, res) => {
+  res.json({ data: resources });
+});
+
+app.get("/api/health", (req, res) => {
+  res.json({ status: "ok", uptime: process.uptime() });
+});
+
+// ---------------- FRONTEND ----------------
+app.use(express.static(path.join(__dirname, "public")));
+
+app.get("*", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
+// ---------------- START SERVER ----------------
+const port = process.env.PORT || 3000;
+app.listen(port, () => console.log("Resources-Plus running on port " + port));
+
+# ---------- public/index.html ----------
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Resources-Plus</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { background:#0d1117; color:#f0f6fc; font-family:Arial; margin:0; padding:20px; }
+    .card { background:#161b22; padding:16px; border-radius:8px; margin-bottom:12px; }
+    .title { font-size:28px; margin-bottom:8px; }
+    .subtitle { color:#8b949e; margin-bottom:20px; }
+  </style>
+</head>
+<body>
+  <h1 class="title">Resources-Plus</h1>
+  <p class="subtitle">Live prototype — backend + frontend in one service.</p>
+
+  <div id="health"></div>
+  <div id="resources"></div>
+
+  <script>
+    async function load() {
+      const health = await fetch("/api/health").then(r => r.json());
+      const resources = await fetch("/api/resources").then(r => r.json());
+
+      document.getElementById("health").innerHTML =
+        "<div class='card'>Backend Status: " + health.status +
+        " | Uptime: " + Math.floor(health.uptime) + "s</div>";
+
+      document.getElementById("resources").innerHTML =
+        resources.data.map(r =>
+          "<div class='card'><b>" + r.name + "</b><br>" +
+          r.category + "<br>Status: " + r.status + "</div>"
+        ).join("");
+    }
+    load();
+  </script>
+</body>
+</html>
+
+# ---------- render.yaml ----------
+services:
+  - type: web
+    name: resources-plus
+    env: node
+    plan: free
+    buildCommand: "npm install"
+    startCommand: "npm start"
+    autoDeploy: true
