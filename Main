@@ -1,1 +1,14 @@
-
+Resources-plus/
+  backend/
+    package.json
+    server.js
+    render.yaml
+  frontend/
+    package.json
+    vite.config.js
+    index.html
+    src/
+      main.jsx
+      App.jsx
+      api.js
+    render-frontend.yaml
